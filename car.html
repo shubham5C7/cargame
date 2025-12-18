@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Car Race</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden; 
+            background-color: #0c0c0c;
+        }
+
+        .hide {
+            display: none;
+        }
+
+        .car {
+            height: 100px;
+            width: 50px;
+            position: absolute;
+            bottom: 100px;  
+            left: 40%;
+            background-image: url("https://freesvg.org/img/car_topview.png");
+            background-size: cover; 
+            background-repeat: no-repeat;
+            background-position: center;
+        }
+
+        .enemy {
+            height: 100px;
+            width: 50px;
+            position: absolute;
+            background-image: url("https://freesvg.org/img/glibersat_Nioubiteul.png");
+            background-size: cover; 
+            background-repeat: no-repeat;
+            background-position: center;
+        }
+
+        .gameArea {
+            width: 400px;
+            height: 100vh;
+            background-color: #636262;
+            position: relative;
+            left: 50%;
+            transform: translateX(-200px);
+        }
+
+        .line {
+            height: 100px;
+            width: 10px;
+            background-color: white;
+            position: absolute;
+            left: 50%;
+            transform: translateX(-5px);
+        }
+
+        .score {
+            width: 30%;
+            height: 60px;
+            background-color: #000;
+            position: absolute;
+            left:35%;
+            text-align: center;
+            font-size: 2rem;
+            color: white;
+            line-height: 60px;
+            z-index: 1;
+        }
+
+        .startGame {
+            height: 100px;
+            width: 30%;
+            position: absolute;
+            background-color: #dd2828;
+            color: white;
+            font-size: 2rem;
+            text-align: center;
+            line-height: 50px;
+            left: 35%;
+            top: 50%;
+            z-index: 10;
+            cursor: pointer;
+            border-radius: 5px;
+            
+        }
+
+        .startGame:hover {
+            background-color: #ff6666;
+        }
+    </style>
+</head>
+<body>
+    <div class="score">Score: 0</div>
+    <div class="game">
+        <div class="startGame">Click to Start</div>
+        <div class="gameArea"></div>
+    </div>
+
+    <script>
+        // Step 1
+        const score = document.querySelector(".score");
+        const startGame = document.querySelector(".startGame");
+        const gameArea = document.querySelector(".gameArea");
+
+
+        const player = {
+            speed: 5,          
+            score: 0,         
+            start: false,      
+                     
+        };
+
+      
+        const keys = {
+            ArrowUp: false,
+            ArrowDown: false,
+            ArrowLeft: false,
+            ArrowRight: false
+        };
+
+  
+           document.addEventListener("keydown", (e) => {
+      if (keys[e.key] !== undefined) {
+        keys[e.key] = true;
+        e.preventDefault();
+      }
+    });
+
+    document.addEventListener("keyup", (e) => {
+      if (keys[e.key] !== undefined) {
+        keys[e.key] = false;
+        e.preventDefault();
+      }
+    });
+
+
+      
+        startGame.addEventListener("click", start);
+
+        //  Move road lines down to create 
+        function moveLine() {
+            const lines = document.querySelectorAll(".line");
+            
+            lines.forEach(line => {
+                line.y += player.speed;  
+            
+                if (line.y > gameArea.offsetHeight) {
+                    line.y = -150; 
+                }
+                
+                line.style.top = line.y + "px";
+            });
+        }
+
+        // Function: Move enemy cars down
+        function moveEnemyCars(car) {
+            const enemies = document.querySelectorAll(".enemy");
+            
+            enemies.forEach(enemy => {
+            
+                if (collision(car, enemy)) {
+                    endGame();
+                    return;
+                }
+                enemy.y += player.speed;
+                if (enemy.y > gameArea.offsetHeight) {
+                    enemy.y = -100;
+                    enemy.style.left = Math.floor(Math.random() * (gameArea.offsetWidth - 50)) + "px";
+                }
+                enemy.style.top = enemy.y + "px";
+            });
+        }
+
+        // Check if two cars collided
+        function collision(car, enemy) {
+           
+            const a = car.getBoundingClientRect();
+            const b = enemy.getBoundingClientRect();
+           
+            
+            // Check if overlap
+            return !(a.top > b.bottom || a.bottom < b.top || a.right < b.left || a.left > b.right);
+        } 
+
+        //  End the game
+        function endGame() {
+            player.start = false;  
+            startGame.textContent = `Game Over! Score: ${player.score} - Click to Restart`;
+            startGame.classList.remove("hide");  
+        }
+
+        // Main game loop (runs every frame)
+        function playGame() {
+            const car = document.querySelector(".car");
+            const road = gameArea.getBoundingClientRect();
+            
+           
+            if (player.start) {
+                player.score++;
+                score.textContent = `Score: ${player.score}`;
+                
+                moveLine();
+                moveEnemyCars(car);
+                
+                if (keys.ArrowUp && player.y > road.top) {
+                    player.y -= player.speed;  
+                }
+                if (keys.ArrowDown && player.y < (road.bottom - 120)) { 
+                    player.y += player.speed;  
+                }
+                if (keys.ArrowLeft && player.x > 0) {
+                    player.x -= player.speed;  
+                }
+                if (keys.ArrowRight && player.x < (road.width - 50)) {  
+                    player.x += player.speed;  
+                }
+                
+                car.style.top = player.y + "px";
+                car.style.left = player.x + "px";
+                
+       requestAnimationFrame(playGame);
+            }
+        }
+
+       
+        function start() {
+
+            startGame.classList.add("hide");
+            startGame.textContent = "Click to Start";
+            
+            // Reset game
+            player.start = true;
+            player.score = 0;
+            gameArea.innerHTML = "";
+            
+            // Create road lines
+            for (let i = 0; i < 10; i++) {
+                const line = document.createElement("div");
+                line.classList.add("line");
+                line.y = i * 150;  
+                line.style.top = line.y + "px";
+                gameArea.appendChild(line);
+            }
+
+            // Create player car
+            const car = document.createElement("div");
+            car.classList.add("car");
+            gameArea.appendChild(car);
+
+           
+            player.y = car.offsetTop;
+            player.x = car.offsetLeft;
+
+            // Create enemy cars
+            for (let i = 0; i < 3; i++) {
+                const enemy = document.createElement("div");
+                enemy.classList.add("enemy");
+                enemy.y = -100 - (i * 300); 
+                enemy.style.top = enemy.y + "px";
+                enemy.style.left = Math.floor(Math.random() * (gameArea.offsetWidth - 50)) + "px";
+                gameArea.appendChild(enemy);
+            }
+          
+           requestAnimationFrame(playGame);
+        }
+    </script>
+</body>
+</html>
